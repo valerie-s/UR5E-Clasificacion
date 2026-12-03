@@ -7,7 +7,7 @@ nav_order: 4
 # Control Cinemático y Planificación de Trayectorias
 {: .no_toc }
 
-Este apartado explica cómo se integraron las ecuaciones simbólicas obtenidas en **`ecuacionesCD.m`** dentro del controlador cinemático en lazo cerrado (`ode45`) para validar el comportamiento diferencial del **UR5e**, y cómo se diseñó la planificación suave de trayectorias combinando **Polinomio Quíntico**, **ecuaciones paramétricas**, **waypoints heurísticos** y **verificación activa de colisiones** para la celda industrial de clasificación.
+Este apartado explica cómo se integraron las ecuaciones simbólicas obtenidas en **`proyecto_CD.m`** dentro del controlador cinemático en lazo cerrado (`ode45`) para validar el comportamiento diferencial del UR5e, y cómo se diseñó la planificación suave de trayectorias combinando Polinomio Quíntico, ecuaciones paramétricas, waypoints heurísticos y verificación activa de colisiones para la celda industrial de clasificación.
 
 ## Contenido
 {: .no_toc .text-delta }
@@ -17,14 +17,14 @@ Este apartado explica cómo se integraron las ecuaciones simbólicas obtenidas e
 
 ---
 
-## Flujo de Obtención: De `ecuacionesCD.m` al Controlador `cc_UR5e`
+## Flujo de Obtención: De `proyecto_CD.m` al Controlador `cc_UR5e`
 
 Para implementar el control cinemático en MATLAB sin penalizar el tiempo de cómputo durante la integración numérica, el desarrollo se dividió en dos etapas conectadas:
 
-1. **Generación simbólica en `ecuacionesCD.m`:**  
+1. **Generación simbólica en `proyecto_CD.m`:**  
    A partir de las matrices Denavit-Hartenberg del UR5e y la matriz fija del gripper $T\_6^E$ (`EF = 0.117401 m`), MATLAB calcula simbólicamente el vector de posición cartesiana $X = [x, y, z]^T$ y las 18 derivadas parciales del Jacobiano lineal $J\_l(q) = \frac{\partial X}{\partial q} \in \mathbb{R}^{3 \times 6}$. En estas expresiones simbólicas, la longitud acumulada de la muñeca más la ventosa ($d\_6 + \text{EF} = 0.217001\text{ m}$) aparece representada en forma racional exacta como `4886428113695125133 / 22517998136852480000`.
 2. **Evaluación numérica rápida en `cc_UR5e`:**  
-   Las expresiones analíticas de `x, y, z` y de cada componente `j11 ... j36` obtenidas en `ecuacionesCD.m` se incrustan directamente dentro de la función diferencial `dq = cc_UR5e(t, q)`. De este modo, en cada instante de tiempo $t$, el controlador evalúa funciones trigonométricas puras en microsegundos en lugar de operar con variables simbólicas.
+   Las expresiones analíticas de `x, y, z` y de cada componente `j11 ... j36` obtenidas en `proyecto_CD.m` se incrustan directamente dentro de la función diferencial `dq = cc_UR5e(t, q)`. De este modo, en cada instante de tiempo $t$, el controlador evalúa funciones trigonométricas puras en microsegundos en lugar de operar con variables simbólicas.
 
 ---
 
@@ -34,7 +34,7 @@ El control cinemático regula la posición cartesiana del TCP $X(q) = [x, y, z]^
 
 $$e(t) = X(q(t)) - X_d$$
 
-[Descargar Control Cinemático ode45 (.m)](src/02_control_cinematico_ur5e.m){: .btn .btn-primary }
+[Descargar Control Cinemático (.m)](assets/CCin.m){: .btn .btn-primary }
 
 ### Ley de Control Diferencial y Pseudoinversa
 
@@ -53,8 +53,8 @@ La ecuación diferencial no lineal $\dot{q} = f(t, q)$ se integra en MATLAB medi
 
 ![Ejecución del Control Cinemático en MATLAB y RoboDK](assets/images/controlcin.jpg)
 
-<video width="100%" controls muted playsinline poster="assets/images/controlcin.jpg">
-  <source src="assets/videos/video_1.mp4" type="video/mp4">
+<video width="100%" controls muted playsinline poster="assets/images/controlcin.png">
+  <source src="assets/videos/cc.mp4" type="video/mp4">
   Tu navegador no soporta la reproducción de video HTML5.
 </video>
 
@@ -64,11 +64,11 @@ La ecuación diferencial no lineal $\dot{q} = f(t, q)$ se integra en MATLAB medi
 
 ---
 
-## Planificación de Trayectorias: Polinomio Quíntico + Paramétrica/Heurística
+## Planificación de Trayectorias: Polinomio Quíntico + Ec. Paramétrica / Heurística
 
-Para evitar cambios bruscos de velocidad o sacudidas mecánicas (*jerk* infinito) que puedan desprender el libro de la ventosa de vacío, el programa maestro de la celda industrial integra **Polinomio Quíntico** con **ecuaciones paramétricas** y **waypoints heurísticos**:
+Para evitar cambios bruscos de velocidad o sacudidas mecánicas (*jerk* infinito) que puedan desprender el libro de la ventosa de vacío, el programa principal integra Polinomio Quíntico con ecuaciones paramétricas y waypoints heurísticos:
 
-[Descargar Programa Maestro de Trayectorias F21 (.m)](src/04_celda_clasificacion_libros_F21.m){: .btn .btn-primary }
+[Descargar Programa principal (.m)](assets/finalrob.m){: .btn .btn-primary }
 
 ### 1. Escalamiento Temporal con Polinomio Quíntico (5.º Orden)
 
@@ -97,7 +97,7 @@ Este perfil se aplica en dos modalidades dentro del código maestro:
 
 ### 2. Ecuaciones Paramétricas y Waypoints Heurísticos
 
-El polinomio quíntico se combina con parametrización geométrica y puntos de paso heurísticos para librar todos los obstáculos de la celda:
+El polinomio quíntico se combina con parametrización geométrica y puntos de paso heurísticos para librar todos los obstáculos de la estación:
 
 - **Trayectoria cartesiana paramétrica con arco de despeje:**  
   En `ejecutar_quintico_cartesiano`, la posición intermedia $p(\tau)$ incorpora un término parabólico vertical controlado por el parámetro $h\_{\text{arco}}$:
@@ -108,8 +108,11 @@ El polinomio quíntico se combina con parametrización geométrica y puntos de p
 - **Parametrización progresiva de lugares en repisa:**  
   La posición de entrega de cada libro dentro de su estante se calcula paramétricamente en función del contador acumulado del género (`idx_slot = conteo_estante(idx_gen) - 1`):
 
-  $$p_{\text{entrega}} = p_{\text{ref}} + \big(\text{offset\_inicio\_ancho} + \text{idx\_slot} \cdot \text{paso\_entre\_libros}\big)\,\hat{u}_x + \text{ajuste\_profundidad}\,\hat{u}_{\text{prof}} + \Delta z\,\hat{k}$$
-
+  $$\begin{aligned}
+  p_{\text{entrega}} &= p_{\text{ref}} + \big(\text{offset\_inicio\_ancho} + \text{idx\_slot} \cdot \text{paso\_entre\_libros}\big)\,\hat{u}_x \\
+  &\quad + \text{ajuste\_profundidad}\,\hat{u}_{\text{prof}} + \Delta z\,\hat{k}
+  \end{aligned}$$
+  
 - **Waypoints heurísticos de corredor central (`q_centro_seguro`):**  
   Antes de cruzar de la banda transportadora hacia cualquiera de los dos estantes, el manipulador transita por el nodo intermedio elevado `q_centro_seguro = deg2rad([0, -85, -130, -55, 90, 0])`, evitando barridos amplios sobre la mesa de trabajo.
 
@@ -127,6 +130,15 @@ Cada ejemplar clasificado ejecuta una secuencia determinista de 6 etapas suaviza
 | **4** | Articular / Planificador | `p_subida` $\rightarrow$ `p_aprox_e` | Traslado libre de colisiones hacia la boca frontal del estante destino (`Romance` o `Terror`) |
 | **5** | Cartesiano rectilíneo | `p_aprox_e` $\rightarrow$ `p_entrega` | Inserción horizontal recta dejando el libro **vertical** y liberación (`DetachAll(est_item)`) |
 | **6** | Cartesiano $\rightarrow$ Articular | `p_entrega` $\rightarrow$ `p_aprox_e` $\rightarrow$ corredor | Retiro rectilíneo fuera de la repisa y retorno al corredor central para el siguiente libro |
+
+### Simulación en RoboDK: Ejecución de Trayectorias con Polinomio Quíntico
+
+En el siguiente video se observa la estación industrial operando de forma continua: el UR5e + OnRobot VGC10 ejecuta los 6 tramos suavizados con el perfil quíntico $s(\tau) = 10\tau^3 - 15\tau^4 + 6\tau^5$, librando los bordes de la banda mediante arcos parabólicos y clasificando cada ejemplar en su estante correspondiente sin colisiones:
+
+<video controls width="100%" preload="metadata">
+  <source src="assets/videos/f22.mp4" type="video/mp4">
+  Tu navegador no soporta la reproducción de video HTML5.
+</video>
 
 ---
 
