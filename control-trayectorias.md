@@ -140,11 +140,6 @@ En el siguiente video se observa la estación industrial operando de forma conti
   Tu navegador no soporta la reproducción de video HTML5.
 </video>
 
-<video controls width="100%" preload="metadata">
-  <source src="assets/videos/fin3.mp4" type="video/mp4">
-  Tu navegador no soporta la reproducción de video HTML5.
-</video>
-
 ---
 
 ## Planificador Preventivo con Detección de Colisiones (`planificar_rosa`)
