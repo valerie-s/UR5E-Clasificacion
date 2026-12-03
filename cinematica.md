@@ -5,13 +5,13 @@ title: Modelado Cinemático
 
 # Modelado Cinemático del UR5e + OnRobot VGC10
 
-El desarrollo cinemático de la celda se divide en dos etapas conectadas directamente: primero se construye el modelo simbólico de **Cinemática Directa y Jacobiano** ([`assets/proyectoCD.m`](assets/proyectoCD.m)), cuyas ecuaciones analíticas alimentan al controlador diferencial; posteriormente, se resuelve la **Cinemática Inversa Geométrica** ([`assets/cin_inv.m`](assets/cin_inv.m)) para despejar las 8 configuraciones articulares posibles del manipulador.
+El desarrollo cinemático de la celda se divide en dos etapas conectadas directamente: primero se construye el modelo simbólico de **Cinemática Directa y Jacobiano** ([`assets/proyecto_CD.m`](assets/proyecto_CD.m)), cuyas ecuaciones analíticas alimentan al controlador diferencial; posteriormente, se resuelve la **Cinemática Inversa Geométrica** ([`assets/cin_inv.m`](assets/cin_inv.m)) para despejar las 8 configuraciones articulares posibles del manipulador.
 
 ---
 
 ## 1. Cinemática Directa y Obtención Simbólica del Jacobiano
 
-> **Código fuente asociado:** [Descargar `proyectoCD.m`](assets/proyectoCD.m){: .btn }
+> **Código fuente asociado:** [Descargar `proyecto_CD.m`](assets/proyecto_CD.m){: .btn }
 
 ### Parámetros Denavit-Hartenberg (DH) Calibrados
 
@@ -39,7 +39,7 @@ $$T_{6E} = \begin{bmatrix} 1 & 0 & 0 & 0 \\ 0 & 1 & 0 & 0 \\ 0 & 0 & 1 & 0.11740
 
 ### Extracción Analítica del Jacobiano Lineal ($J\_v$)
 
-En el script [`proyectoCD.m`](assets/proyectoCD.m) se declaran las articulaciones como variables simbólicas reales (`syms theta1 ... theta6 real`), se simplifica algebraicamente el vector de posición del TCP $\mathbf{p}\_{\text{tcp}} = [x(\mathbf{q}), y(\mathbf{q}), z(\mathbf{q})]^T$ y se calculan sus derivadas parciales mediante `diff(...)` para construir el Jacobiano lineal $J\_v(\mathbf{q}) \in \mathbb{R}^{3 \times 6}$:
+En el script [`proyecto_CD.m`](assets/proyecto_CD.m) se declaran las articulaciones como variables simbólicas reales (`syms theta1 ... theta6 real`), se simplifica algebraicamente el vector de posición del TCP $\mathbf{p}\_{\text{tcp}} = [x(\mathbf{q}), y(\mathbf{q}), z(\mathbf{q})]^T$ y se calculan sus derivadas parciales mediante `diff(...)` para construir el Jacobiano lineal $J\_v(\mathbf{q}) \in \mathbb{R}^{3 \times 6}$:
 
 $$J_v(\mathbf{q}) = \begin{bmatrix} \frac{\partial x}{\partial \theta_1} & \frac{\partial x}{\partial \theta_2} & \cdots & \frac{\partial x}{\partial \theta_6} \\ \frac{\partial y}{\partial \theta_1} & \frac{\partial y}{\partial \theta_2} & \cdots & \frac{\partial y}{\partial \theta_6} \\ \frac{\partial z}{\partial \theta_1} & \frac{\partial z}{\partial \theta_2} & \cdots & \frac{\partial z}{\partial \theta_6} \end{bmatrix}$$
 
