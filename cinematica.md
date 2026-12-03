@@ -7,7 +7,7 @@ nav_order: 3
 # Modelado Cinemático del UR5e + OnRobot VGC10
 {: .no_toc }
 
-En esta sección se detalla el modelado matemático completo del manipulador **UR5e** acoplado al efector final de vacío **OnRobot VGC10**, abarcando la parametrización Denavit-Hartenberg (DH), la obtención simbólica de las ecuaciones de posición y del Jacobiano mediante el script **`ecuacionesCD.m`**, su validación frente a RoboDK y la resolución analítica de las 8 ramas de Cinemática Inversa Geométrica.
+En esta sección se detalla el modelado matemático completo del Robot UR5e acoplado al efector final de vacío OnRobot VGC10, abarcando la parametrización Denavit-Hartenberg (DH), la obtención simbólica de las ecuaciones de posición y del Jacobiano mediante el script **`proyectoCD.m`**, su validación frente a RoboDK y la resolución analítica de las 8 ramas de Cinemática Inversa Geométrica.
 
 ## Contenido
 {: .no_toc .text-delta }
@@ -45,7 +45,7 @@ $$q_{\text{home}} = \begin{bmatrix} 0^\circ & -90^\circ & -90^\circ & 0^\circ & 
 
 Para no derivar manualmente expresiones trigonométricas extensas ni cometer errores algebraicos, se desarrolló un programa simbólico dedicado llamado **`proyectoCD.m`** utilizando el *Symbolic Math Toolbox* de MATLAB (`syms theta1 theta2 theta3 theta4 theta5 theta6 real`).
 
-[Descargar ecuacionesCD.m (.m)](src/proyectoCD.m){: .btn .btn-primary }
+[Descargar proyectoCD.m](src/proyectoCD.m){: .btn .btn-primary }
 
 ### 1. Construcción de Matrices Homogéneas Encadenadas
 
@@ -107,7 +107,7 @@ Dentro de **`proyectoCD.m`**, sus dos bloques se calculan simbólicamente de la 
 
 Mientras que la cinemática directa calcula la pose del TCP a partir de los ángulos articulares, la **Cinemática Inversa (CI)** resuelve el problema opuesto: dada una matriz homogénea deseada $T\_d = \begin{bmatrix} R\_d & p\_d \\ \mathbf{0}^T & 1 \end{bmatrix}$ leída en tiempo real desde RoboDK (`PoseAbs()`), encontrar los ángulos $q = [\theta\_1, \dots, \theta\_6]$ que colocan la ventosa exactamente en esa posición y orientación.
 
-[Descargar Cinemática Inversa Geométrica (.m)](src/03_cinematica_inversa_geometrica.m){: .btn .btn-primary }
+[Descargar Cinemática Inversa Geométrica (.m)](src/CCin.m){: .btn .btn-primary }
 
 La función `ik_geometrica_UR5e` resuelve de forma cerrada las **8 configuraciones articulares posibles** ($2 \times 2 \times 2$) mediante desacoplamiento geométrico en 4 etapas:
 
@@ -126,7 +126,7 @@ La función `ik_geometrica_UR5e` resuelve de forma cerrada las **8 configuracion
 
    $$\theta_5 = \pm\arccos\!\left(\sin(\theta_1)R_{d,13} - \cos(\theta_1)R_{d,23}\right)$$
 
-   Cuando $|\sin\theta\_5| > 10^{-6}$ (fuera de singularidad de muñeca), se obtienen $\theta\_6$ y la orientación acumulada del brazo $\theta\_{234} = \theta\_2 + \theta\_3 + \theta\_4$:
+   Cuando $\lvert\sin\theta\_5\rvert > 10^{-6}$ (fuera de singularidad de muñeca), se obtienen $\theta\_6$ y la orientación acumulada del brazo $\theta\_{234} = \theta\_2 + \theta\_3 + \theta\_4$:
 
    $$\theta_6 = \operatorname{atan2}\!\left(\frac{-r_{16,32}}{\sin\theta_5},\; \frac{r_{16,31}}{\sin\theta_5}\right), \qquad \theta_{234} = \operatorname{atan2}\!\left(\frac{-r_{16,23}}{\sin\theta_5},\; \frac{-r_{16,13}}{\sin\theta_5}\right)$$
 
@@ -156,6 +156,6 @@ $$C(q) = \left\| W \odot \operatorname{norm\_ang}(q - q_{\text{ref}}) \right\|_2
 
 - **Continuidad articular ponderada ($W$):** Prioriza transiciones suaves en la base, hombro y codo ($W = [2.2, 1.5, 1.5, 1.0, 1.2, 0.25]$) respecto a la configuración anterior $q\_{\text{ref}}$.
 - **Altura segura de codo y muñeca ($P\_{\text{codo}}$):** Penaliza ramas donde la altura del codo cae por debajo de $0.40\text{ m}$, la muñeca baja de $0.09\text{ m}$ o se invierte el signo de $\theta\_3$ respecto al estado previo.
-- **Evasión de singularidades ($P\_{\text{sing}}$):** Penaliza configuraciones donde $|\sin\theta\_5| < 0.25$ para evitar velocidades infinitas en la muñeca.
+- **Evasión de singularidades ($P\_{\text{sing}}$):** Penaliza configuraciones donde $\lvert\sin\theta\_5\rvert < 0.25$ para evitar velocidades infinitas en la muñeca.
 - **Prevención de autocolisión ($P\_{\text{autocol}}$):** Calcula las posiciones 3D de hombro, codo, muñeca y TCP (`puntos_brazo_UR5e`) y verifica la distancia mínima punto-segmento (`dist_punto_segmento`) para impedir que la herramienta se acerque a menos de $0.18\text{ m}$ del brazo superior o de la columna base.
 - **Protección de la banda ($P\_{\text{banda}}$):** Durante los traslados elevados (`~en_banda`), penaliza cualquier rama cuyo codo o efector invada el volumen ocupado por la banda transportadora.
