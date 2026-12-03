@@ -1,6 +1,7 @@
 ---
 layout: default
 title: Modelado Cinemático
+nav_order: 4
 ---
 
 # Modelado Cinemático del UR5e + OnRobot VGC10
