@@ -23,7 +23,8 @@ Para garantizar que todas las posiciones de agarre y entrega permanezcan dentro 
 * **`ConveyorReference`:** Marco de referencia de la banda transportadora donde se instancian dinámicamente los ejemplares (`Lib_Gen_i_Genero`) a partir de la plantilla oculta `Libro_base`.
 * **`Frame_Estante` (Estante 1 — Romance):** Ubicado en el semiespacio $-Y$, orientado con apertura frontal hacia el robot para recibir los libros rosas.
 * **`Frame_Estante3` (Estante 3 — Terror):** Ubicado en el semiespacio $+Y$, orientado simétricamente para recibir los libros azules.
-
+* 
+![Estación de clasificación UR5e en RoboDK](assets/images/planta.jpeg)
 ---
 
 ## Geometría del Libro y Estrategia de Agarre por el Lomo
@@ -67,3 +68,5 @@ Dentro de cada estante, los libros se colocan uno junto al otro desplazándose a
 | **`paso_entre_libros`** | `0.052 m` | `0.052 m` | Separación lateral entre ejemplares ($52\text{ mm}$) |
 | **`ajuste_profundidad`** | `0.090 m` | `0.055 m` | Profundidad de inserción hacia el fondo del mueble |
 | **`dist_aprox_estante`** | `0.220 m` | `0.220 m` | Distancia de seguridad frontal previa a la inserción lineal |
+
+[Descargar estación de RoboDK (.rdk)](assets/proyecto21.rdk){: .btn .btn-primary }
