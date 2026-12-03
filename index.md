@@ -29,7 +29,7 @@ El sistema resuelve un ciclo industrial completo de alimentación aleatoria, suj
 3. **Clasificación y colocación vertical:** Traslado libre de singularidades y colisiones hacia el estante correspondiente (**Romance** en `Frame_Estante` o **Terror** en `Frame_Estante3`), insertando cada ejemplar en posición vertical con el lomo orientado hacia el pasillo frontal.
 
 {: .note }
-> Todos los algoritmos de **Cinemática Directa**, **Jacobiano Geométrico**, **Cinemática Inversa Analítica (8 ramas)**, **Control Cinemático (`ode45`)** y **Planificación con Polinomio Quíntico** fueron programados íntegramente en **MATLAB** comunicándose en tiempo real con **RoboDK** mediante `Robolink`.
+> Todos los algoritmos de Cinemática Directa, Jacobiano Geométrico, Cinemática Inversa, Control Cinemático (`ode45`) y Planificación con Polinomio Quíntico fueron programados íntegramente en MATLAB comunicándose en tiempo real con RoboDK mediante `Robolink`.
 
 ---
 
@@ -42,7 +42,7 @@ El sistema resuelve un ciclo industrial completo de alimentación aleatoria, suj
 | **Banda Transportadora** | `ConveyorReference` + plantilla `Libro_base` | Transporte y avance indexado de lotes aleatorios de libros |
 | **Estante 1 (Género 1)** | `Frame_Estante` (lado $-Y$, color rosa `[0.92, 0.20, 0.55]`) | Almacenamiento vertical de libros de **Romance** |
 | **Estante 3 (Género 2)** | `Frame_Estante3` (lado $+Y$, color azul `[0.15, 0.45, 0.90]`) | Almacenamiento vertical de libros de **Terror** |
-| **Targets Calibrados** | `Aprox_Estante1`, `Entrega_Estante1`, `Entrega_Estante3` | Referencias espaciales y articulares de inserción en repisa |
+| **Targets Calibrados** | `Aprox_Estante1`, `Entrega_Estante1`, `Aprox_Estante3`, `Entrega_Estante3` | Referencias espaciales y articulares de inserción en repisa |
 
 ---
 
