@@ -17,7 +17,7 @@ nav_order: 2
 
 ## Jerarquía de Sistemas de Referencia
 
-Para garantizar que todas las posiciones de agarre y entrega permanezcan dentro de la envolvente de trabajo efectiva del **UR5e** ($R_{\text{máx}} = 850\text{ mm}$) sin singularidades de hombro ni colisiones con el mobiliario, la estación se estructuró en torno a la base del manipulador elevada sobre un pedestal a $Z = 750\text{ mm}$:
+Para garantizar que todas las posiciones de agarre y entrega permanezcan dentro del espacio de trabajo del **UR5e** ($R_{\text{máx}} = 850\text{ mm}$) sin singularidades de hombro ni colisiones con el mobiliario, la estación se estructuró en torno a la base del manipulador elevada a $Z = 750\text{ mm}$:
 
 * **`UR5e Base`:** Origen del sistema de coordenadas de cálculo en MATLAB (`T_base = base_ur5e.PoseAbs()`). Todas las matrices homogéneas de los libros y estantes se transforman respecto a este marco mediante $T_{\text{rel}} = T_{\text{base}}^{-1} \cdot T_{\text{abs}}$.
 * **`ConveyorReference`:** Marco de referencia de la banda transportadora donde se instancian dinámicamente los ejemplares (`Lib_Gen_i_Genero`) a partir de la plantilla oculta `Libro_base`.
@@ -29,23 +29,24 @@ Para garantizar que todas las posiciones de agarre y entrega permanezcan dentro 
 ## Geometría del Libro y Estrategia de Agarre por el Lomo
 
 Cada libro modelado en RoboDK (`Libro_base`) tiene dimensiones físicas de **$200 \times 140 \times 35\text{ mm}$**:
-* **Largo (portada):** $200\text{ mm}$
-* **Ancho (profundidad):** $140\text{ mm}$
-* **Grosor (lomo):** $35\text{ mm}$
+* Largo (portada): $200\text{ mm}$
+* Ancho (profundidad): $140\text{ mm}$
+* Grosor (lomo): $35\text{ mm}$
 
 {: .important }
 > **¿Por qué tomar el libro por el costado del lomo?**  
-> Si la ventosa sujetara el libro por la portada superior ($200 \times 140\text{ mm}$), al girarlo para colocarlo verticalmente en la repisa la herramienta chocaría contra la repisa superior o lateral del estante. Al sujetarlo horizontalmente por el **costado del lomo ($200 \times 35\text{ mm}$)**, el robot realiza una inserción rectilínea horizontal limpia y deja el libro apoyado verticalmente sobre su base de $140 \times 35\text{ mm}$ con el lomo mirando hacia afuera.
+> Si la ventosa sujetara el libro por la portada superior ($200 \times 140\text{ mm}$), al girarlo para colocarlo verticalmente en la repisa la herramienta chocaría contra la repisa superior o lateral del estante. Al sujetarlo horizontalmente por el costado del lomo ($200 \times 35\text{ mm}$), el robot realiza una inserción rectilínea horizontal limpia y deja el libro apoyado verticalmente sobre su base de $140 \times 35\text{ mm}$ con el lomo mirando hacia afuera.
 
-### Calibración Local del Contacto en Banda (Versión F21)
+### Calibración Local del Contacto en Banda
 
-En la etapa de recogida (`Sección 4.A` del script maestro), la pose del libro en la banda se descompone en sus ejes principales (`eje_largo_lib` y `eje_ancho_lib`) y se aplican dos parámetros de calibración local:
+En la etapa de recogida (`Sección 4.1` del script principal), la pose del libro en la banda se descompone en sus ejes principales (`eje_largo_lib` y `eje_ancho_lib`) y se aplican dos parámetros de calibración local:
 
 ```matlab
-% Calibración local del contacto con el lomo [m]
-ajuste_contacto = 0.060; % Acercamiento horizontal hacia la cara del lomo
-ajuste_altura   = 0.012; % Elevación de seguridad (12 mm) sobre la superficie de la banda
+% Calibración del gripper respecto al lomo del libro [m]
+ajuste_contacto = 0.060; % Acercamiento horizontal hacia el lomo
+ajuste_altura   = 0.012; %  Distancia segura sobre la superficie de la banda
 
+% Conservar el punto alto para no alterar el traslado
 p_agarre_f20 = p_centro_lib - 0.070 * eje_ancho_lib;
 p_aprox_f20  = p_agarre_f20 - 0.120 * eje_ancho_lib;
 p_subida     = p_aprox_f20 + [0; 0; 0.24];
