@@ -5,17 +5,17 @@ title: Modelado Cinemático
 
 # Modelado Cinemático del UR5e + OnRobot VGC10
 
-El desarrollo cinemático de la celda se divide en dos etapas conectadas directamente: primero se construye el modelo simbólico de **Cinemática Directa y Jacobiano** ([`src/01_cinematica_directa_dh.m`](src/01_cinematica_directa_dh.m)), cuyas ecuaciones analíticas alimentan al controlador diferencial; posteriormente, se resuelve la **Cinemática Inversa Geométrica** ([`src/03_cinematica_inversa_geometrica.m`](src/03_cinematica_inversa_geometrica.m)) para despejar las 8 configuraciones articulares posibles del manipulador.
+El desarrollo cinemático de la celda se divide en dos etapas conectadas directamente: primero se construye el modelo simbólico de **Cinemática Directa y Jacobiano** ([`src/proyectoCD.m`](src/proyectoCD.m)), cuyas ecuaciones analíticas alimentan al controlador diferencial; posteriormente, se resuelve la **Cinemática Inversa Geométrica** ([`src/cin_inv.m`](src/cin_inv.m)) para despejar las 8 configuraciones articulares posibles del manipulador.
 
 ---
 
 ## 1. Cinemática Directa y Obtención Simbólica del Jacobiano
 
-> **Código fuente asociado:** [Descargar `01_cinematica_directa_dh.m`](src/01_cinematica_directa_dh.m){: .btn }
+> **Código fuente asociado:** [Descargar `01_cinematica_directa_dh.m`](src/proyectoCD.m){: .btn }
 
 ### Parámetros Denavit-Hartenberg (DH) Calibrados
 
-Para que las coordenadas cartesianas calculadas en MATLAB coincidan al milímetro con el entorno 3D de RoboDK, se incorporó la transformación fija $T\_{6E}$ correspondiente a la extensión axial del efector final **OnRobot VGC10** ($d\_{\text{tool}} = 117.401\text{ mm} = 0.117401\text{ m}$):
+Para que las coordenadas cartesianas calculadas en MATLAB coincidan al milímetro con el entorno 3D de RoboDK, se incorporó la transformación fija $T\_{6E}$ correspondiente a la extensión axial del efector final OnRobot VGC10 ($d\_{\text{tool}} = 117.401\text{ mm} = 0.117401\text{ m}$):
 
 | Eslabón ($i$) | $\theta\_i$ [rad] | $d\_i$ [m] | $a\_i$ [m] | $\alpha\_i$ [rad] | Descripción |
 | :---: | :---: | :---: | :---: | :---: | :--- |
@@ -39,11 +39,11 @@ $$T_{6E} = \begin{bmatrix} 1 & 0 & 0 & 0 \\ 0 & 1 & 0 & 0 \\ 0 & 0 & 1 & 0.11740
 
 ### Extracción Analítica del Jacobiano Lineal ($J\_v$)
 
-En el script [`01_cinematica_directa_dh.m`](src/01_cinematica_directa_dh.m) se declaran las articulaciones como variables simbólicas reales (`syms theta1 ... theta6 real`), se simplifica algebraicamente el vector de posición del TCP $\mathbf{p}\_{\text{tcp}} = [x(\mathbf{q}), y(\mathbf{q}), z(\mathbf{q})]^T$ y se calculan sus derivadas parciales mediante `diff(...)` para construir el Jacobiano lineal $J\_v(\mathbf{q}) \in \mathbb{R}^{3 \times 6}$:
+En el script [`proyectoCD.m`](src/proyectoCD.m) se declaran las articulaciones como variables simbólicas reales (`syms theta1 ... theta6 real`), se simplifica algebraicamente el vector de posición del TCP $\mathbf{p}\_{\text{tcp}} = [x(\mathbf{q}), y(\mathbf{q}), z(\mathbf{q})]^T$ y se calculan sus derivadas parciales mediante `diff(...)` para construir el Jacobiano lineal $J\_v(\mathbf{q}) \in \mathbb{R}^{3 \times 6}$:
 
 $$J_v(\mathbf{q}) = \begin{bmatrix} \frac{\partial x}{\partial \theta_1} & \frac{\partial x}{\partial \theta_2} & \cdots & \frac{\partial x}{\partial \theta_6} \\ \frac{\partial y}{\partial \theta_1} & \frac{\partial y}{\partial \theta_2} & \cdots & \frac{\partial y}{\partial \theta_6} \\ \frac{\partial z}{\partial \theta_1} & \frac{\partial z}{\partial \theta_2} & \cdots & \frac{\partial z}{\partial \theta_6} \end{bmatrix}$$
 
-> **Conexión con el Control Cinemático:** Las expresiones simbólicas exactas de $x, y, z$ y de las 18 componentes $j\_{11} \dots j\_{36}$ generadas en este módulo se exportan directamente al controlador diferencial [`02_control_cinematico_ur5e.m`](src/02_control_cinematico_ur5e.m).
+> **Conexión con el Control Cinemático:** Las expresiones simbólicas exactas de $x, y, z$ y de las 18 componentes $j\_{11} \dots j\_{36}$ generadas en este módulo se exportan directamente al controlador diferencial [`02_control_cinematico_ur5e.m`](src/CCin.m).
 
 ### Validación Cruzada MATLAB vs. RoboDK
 
@@ -60,7 +60,7 @@ Al evaluar la configuración de referencia $\mathbf{q} = [0, 0, 0, 0, 0, 0]^T\te
 
 ## 2. Cinemática Inversa Geométrica (8 Soluciones Analíticas)
 
-> **Código fuente asociado:** [Descargar `03_cinematica_inversa_geometrica.m`](src/03_cinematica_inversa_geometrica.m){: .btn }
+> **Código fuente asociado:** [Descargar `cin_inv.m`](src/cin_inv.m){: .btn }
 
 Para operar en tiempo real dentro de la celda industrial sin depender de métodos iterativos lentos, se programó la función analítica `ik_geometrica_UR5e`, que desacopla la posición y orientación de la muñeca esférica del UR5e.
 
@@ -96,7 +96,7 @@ La combinación de las ramas $(\pm\theta\_1) \times (\pm\theta\_5) \times (\pm\t
 
 ### Integración con Matrices de RoboDK y las 2 Orientaciones ($R\_1$ y $R\_2$)
 
-En el módulo [`src/03_cinematica_inversa_geometrica.m`](src/03_cinematica_inversa_geometrica.m), el algoritmo se conecta a la estación abierta en RoboDK (`RDK = Robolink`) y lee en tiempo real las matrices homogéneas absolutas (`PoseAbs()`) de la base del robot (`UR5e Base`), de un libro activo en la banda (`Lib_Gen_*` o `Put Conveyor`) y del estante destino (`Frame_Estante`), expresándolas respecto al robot en metros mediante $T\_{\text{rel}} = T\_{\text{base}}^{-1} \cdot T\_{\text{obj}}$:
+En el módulo [`src/cin_inv.m`](src/cin_inv.m), el algoritmo se conecta a la estación abierta en RoboDK (`RDK = Robolink`) y lee en tiempo real las matrices homogéneas absolutas (`PoseAbs()`) de la base del robot (`UR5e Base`), de un libro activo en la banda (`Lib_Gen_*` o `Put Conveyor`) y del estante destino (`Frame_Estante`), expresándolas respecto al robot en metros mediante $T\_{\text{rel}} = T\_{\text{base}}^{-1} \cdot T\_{\text{obj}}$:
 
 - **Orientación 1 — Recogida sobre banda ($R\_1$):**  
   Toma la posición de la cara superior del ejemplar ($p\_1 = p\_{\text{lib}} + [0, 0, 0.0175]^T\text{ m}$) y rota la matriz del libro $180^\circ$ alrededor de su eje $X$ para que el eje $Z$ de la ventosa apunte verticalmente hacia abajo ($-Z$) siguiendo la orientación del libro en la banda:
@@ -108,7 +108,7 @@ En el módulo [`src/03_cinematica_inversa_geometrica.m`](src/03_cinematica_inver
 
   $$R_2 = \begin{bmatrix} \hat{x}_{\text{tool}} & \hat{y}_{\text{tool}} & \hat{z}_{\text{tool}} \end{bmatrix}$$
 
-> **Evolución en la celda completa (`F21`):** En el programa maestro [`src/04_celda_clasificacion_libros_F21.m`](src/04_celda_clasificacion_libros_F21.m), esta misma función `ik_geometrica_UR5e` se reutiliza orientando $R\_{\text{banda}}$ horizontalmente hacia el lomo lateral del libro ($200 \times 35\text{ mm}$) para evitar colisionar con la repisa superior al insertarlo de pie.
+> **Evolución en la celda completa (`F21`):** En el programa maestro [`src/finalrob.m`](src/finalrob.m), esta misma función `ik_geometrica_UR5e` se reutiliza orientando $R\_{\text{banda}}$ horizontalmente hacia el lomo lateral del libro ($200 \times 35\text{ mm}$) para evitar colisionar con la repisa superior al insertarlo de pie.
 
 ### Validación Matemática contra Cinemática Directa (`fk_UR5e`)
 
@@ -119,14 +119,23 @@ Antes de enviar los movimientos a RoboDK (`MoveJ` hacia $q\_1$ y $q\_{2,\text{ap
 | **Orientación 1 (Banda)** | `1.89e-16 m` | `4.26e-16` |
 | **Orientación 2 (Estante)** | `1.24e-16 m` | `3.90e-16` |
 
+
+### Simulación en RoboDK: Ejecución de las Orientaciones ($R\_1$ y $R\_2$)
+
+En el siguiente video se comprueba el movimiento del UR5e + OnRobot VGC10 ejecutando las configuraciones calculadas por `ik_geometrica_UR5e`: aproximación vertical ($-Z$) sobre la banda transportadora para recogida y giro horizontal de $90^\circ$ para inserción limpia en las repisas:
+
+<video controls width="100%" preload="metadata">
+  <source src="assets/videos/CININVERSA.mp4" type="video/mp4">
+</video>
+
 ---
 
 ## 3. Selector Multi-Criterio Anti-Colisión (`seleccionar_mejor_ik`)
 
 De las 8 soluciones devueltas por `ik_geometrica_UR5e`, el selector filtra la configuración óptima evaluando una función de costo respecto a la postura previa $q\_{\text{ref}}$:
 
-- **En la validación base (`03_cinematica_inversa_geometrica.m`):** Minimiza la distancia angular normalizada $\lVert\operatorname{norm\_ang}(q - q\_{\text{ref}})\rVert\_2$ y penaliza configuraciones donde la altura del codo $z\_{\text{codo}} = d\_1 + a\_2\sin(\theta\_2)$ cae por debajo de $0.25\text{ m}$.
-- **En la celda industrial (`04_celda_clasificacion_libros_F21.m`):** Amplía el costo con pesos articulares $W = [2.2, 1.5, 1.5, 1.0, 1.2, 0.25]$, evasión de singularidad de muñeca ($\lvert\sin\theta\_5\rvert < 0.25$), bloqueo de inversión de codo ($\theta\_3$) y verificación geométrica punto-segmento (`dist_punto_segmento`) para evitar autocolisiones o invasiones sobre la banda transportadora.
+- **En la validación base (`cin_inv.m`):** Minimiza la distancia angular normalizada $\lVert\operatorname{norm\_ang}(q - q\_{\text{ref}})\rVert\_2$ y penaliza configuraciones donde la altura del codo $z\_{\text{codo}} = d\_1 + a\_2\sin(\theta\_2)$ cae por debajo de $0.25\text{ m}$.
+- **En la celda industrial (`finalrob.m`):** Amplía el costo con pesos articulares $W = [2.2, 1.5, 1.5, 1.0, 1.2, 0.25]$, evasión de singularidad de muñeca ($\lvert\sin\theta\_5\rvert < 0.25$), bloqueo de inversión de codo ($\theta\_3$) y verificación geométrica punto-segmento (`dist_punto_segmento`) para evitar autocolisiones o invasiones sobre la banda transportadora.
 
 ---
 
