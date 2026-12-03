@@ -19,7 +19,7 @@ A continuación se presentan los **4 módulos completos en MATLAB** desarrollado
 
 ## 1. Cinemática Directa y Jacobiano Geométrico
 
-**Archivo:** `src/01_cinematica_directa_dh.m` — [Descargar archivo .m](src/01_cinematica_directa_dh.m){: .btn .btn-outline .btn-sm }
+**Archivo:** `assets/proyecto_CD.m` — [Descargar archivo .m](assets/proyecto_CD.m){: .btn .btn-outline .btn-sm }
 
 Calcula de forma simbólica las matrices de transformación homogénea $T_0^1 \dots T_6^E$ a partir de los parámetros Denavit-Hartenberg calibrados del **UR5e + OnRobot VGC10** (`EF = 0.117401 m`) y construye el Jacobiano Geométrico completo $J = [J_l; J_\omega] \in \mathbb{R}^{6\times 6}$.
 
@@ -125,7 +125,7 @@ J = [Jl; Jw];
 
 ## 2. Control Cinemático en Lazo Cerrado (`ode45`)
 
-**Archivo:** `src/02_control_cinematico_ur5e.m` — [Descargar archivo .m](src/02_control_cinematico_ur5e.m){: .btn .btn-outline .btn-sm }
+**Archivo:** `assets/CCin.m` — [Descargar archivo .m](assets/CCin.m){: .btn .btn-outline .btn-sm }
 
 Implementa la ley de control diferencial $\dot{q} = J^\dagger (\dot{X}_d - K(X - X_d))$ integrada con Runge-Kutta de orden 4–5 (`ode45`) y conectada en tiempo real con **RoboDK**.
 
@@ -226,28 +226,28 @@ end
 
 ## 3. Cinemática Inversa Geométrica con Matrices de RoboDK
 
-**Archivo:** `src/03_cinematica_inversa_geometrica.m` — [Descargar archivo .m](src/03_cinematica_inversa_geometrica.m){: .btn .btn-outline .btn-sm }
+**Archivo:** `assets/cin_inv.m` — [Descargar archivo .m](assets/cin_inv.m){: .btn .btn-outline .btn-sm }
 
 Resuelve analíticamente las 8 ramas de Cinemática Inversa (`ik_geometrica_UR5e`) leyendo las matrices homogéneas reales (`PoseAbs()`) de la banda transportadora y del estante en RoboDK, validando el error de posición y rotación frente a la Cinemática Directa (`fk_UR5e`).
 
 ```matlab
 %% Proyecto de Robótica: Cinemática Inversa Geométrica 
-% con Matrices de RoboDK
+% con Matrices Reales y Targets Calibrados de RoboDK (2 Estantes)
 clear; clc; close all;
 
 % Parámetros DH del UR5e + gripper [m]
 d1 = 0.1625; a2 = -0.425; a3 = -0.3922;
 d4 = 0.1333; d5 = 0.0997; d6 = 0.0996; d_tool = 0.117401;
-q_home = deg2rad([0, -90, -90, 0, 90, 0]);
+q_home   = deg2rad([0, -90, -90, 0, 90, 0]);
+q_seguro = deg2rad([0, -90, -35, -55, 90, 0]); % Brazo recogido en alto sobre el pedestal
 
-%% Conexión a RoboDK y lectura de matrices homogéneas reales
+%% 1. Conexión a RoboDK y lectura de matriz de Banda (Orientación 1)
 RDK = Robolink;
 robot = RDK.Item('UR5e');
 base_ur5e = RDK.Item('UR5e Base');
 T_base = base_ur5e.PoseAbs();
 
-% Buscar un libro activo en la banda
-% si no hay ninguno visible, usar Put Conveyor
+% Buscar un libro activo en la banda; si no hay ninguno visible, usar Put Conveyor
 items = RDK.ItemList();
 libro_obj = [];
 for k = 1:length(items)
@@ -267,53 +267,76 @@ else
     R1 = [1, 0, 0; 0, -1, 0; 0, 0, -1];
 end
 
-% Leer matriz real del Estante 1 ('Frame_Estante', 'Frame_Estante2' o 'Frame_Estante3')
-T_est_rel = T_base \ RDK.Item('Frame_Estante').PoseAbs();
-p_est = T_est_rel(1:3, 4)/1000;
-
-% Pose 2: Entrega en centro de repisa (sin tocar los bordes del estante)
-dir_in = [p_est(1); p_est(2); 0];
-z_tool = dir_in / norm(dir_in);
-y_tool = [0; 0; -1];
-x_tool = cross(y_tool, z_tool);
-R2 = [x_tool, y_tool, z_tool];
-
-p2 = p_est + 0.08 * x_tool + [0; 0; 0.26]; % Centro libre de la repisa
-p2_aprox = p2 - 0.14 * z_tool;                   % Punto seguro 14 cm afuera
-
-%% Resolución de Cinemática Inversa Geométrica para ambas matrices
+% Resolver CI Geométrica para Orientación 1 (Banda)
 sol_1 = ik_geometrica_UR5e(p1, R1, d1, a2, a3, d4, d5, d6, d_tool);
 q1 = seleccionar_mejor_ik(sol_1, q_home, d1, a2);
-
-sol_2_aprox = ik_geometrica_UR5e(p2_aprox, R2, d1, a2, a3, d4, d5, d6, d_tool);
-q2_aprox    = seleccionar_mejor_ik(sol_2_aprox, q1, d1, a2);
-
-sol_2 = ik_geometrica_UR5e(p2, R2, d1, a2, a3, d4, d5, d6, d_tool);
-q2    = seleccionar_mejor_ik(sol_2, q2_aprox, d1, a2);
-
-% Verificación matemática contra Cinemática Directa
 T1_verif = fk_UR5e(q1, d1, a2, a3, d4, d5, d6, d_tool);
-T2_verif = fk_UR5e(q2, d1, a2, a3, d4, d5, d6, d_tool);
 
-fprintf('ORIENTACIÓN 1 (Matriz real de Banda) \n');
+fprintf('ORIENTACIÓN 1 (Matriz real de Banda)\n');
 fprintf('p1 = [%.3f, %.3f, %.3f] m\n', p1);
 fprintf('q1 (deg) = [%.2f, %.2f, %.2f, %.2f, %.2f, %.2f]\n', rad2deg(q1));
 fprintf('Error pos: %.2e m | Error rot: %.2e\n\n', ...
     norm(T1_verif(1:3,4) - p1), norm(T1_verif(1:3,1:3) - R1, 'fro'));
 
-fprintf('ORIENTACIÓN 2 (Matriz real de Estante) \n');
-fprintf('p2 = [%.3f, %.3f, %.3f] m\n', p2);
-fprintf('q2 (deg) = [%.2f, %.2f, %.2f, %.2f, %.2f, %.2f]\n', rad2deg(q2));
-fprintf('Error pos: %.2e m | Error rot: %.2e\n\n', ...
-    norm(T2_verif(1:3,4) - p2), norm(T2_verif(1:3,1:3) - R2, 'fro'));
+%% 2. Resolución de CI Geométrica desde tus Targets Calibrados (Estantes 1 y 3)
+targets_aprox   = {'Aprox_Estante1',   'Aprox_Estante3'};
+targets_entrega = {'Entrega_Estante1', 'Entrega_Estante3'};
+nombres_est     = {'Estante 1 (lado -Y)', 'Estante 3 (lado +Y)'};
 
-%% 3. Ejecutar movimiento en RoboDK
-robot.MoveJ(rad2deg(q1));
-pause(1.0);
-robot.MoveJ(rad2deg(q2_aprox)); % Se alinea frente a la repisa
-robot.MoveL(rad2deg(q2));       % Entra recto al centro de la repisa
+q_aprox = zeros(2, 6);
+q_ent   = zeros(2, 6);
+
+for e = 1:2
+    item_aprox = RDK.Item(targets_aprox{e});
+    item_ent   = RDK.Item(targets_entrega{e});
+
+    % Leer pose cartesiana exacta respecto a UR5e Base
+    T_aprox_rel = T_base \ item_aprox.PoseAbs();
+    T_ent_rel   = T_base \ item_ent.PoseAbs();
+
+    p_aprox = T_aprox_rel(1:3, 4) / 1000;
+    R_aprox = T_aprox_rel(1:3, 1:3);
+
+    p_ent   = T_ent_rel(1:3, 4) / 1000;
+    R_ent   = T_ent_rel(1:3, 1:3);
+
+    % Semilla articular de tu target para conservar la rama libre de colisión
+    q_ref_aprox = reshape(norm_ang(deg2rad(item_aprox.Joints())), 1, 6);
+    q_ref_ent   = reshape(norm_ang(deg2rad(item_ent.Joints())),   1, 6);
+
+    sol_aprox    = ik_geometrica_UR5e(p_aprox, R_aprox, d1, a2, a3, d4, d5, d6, d_tool);
+    q_aprox(e,:) = seleccionar_mejor_ik(sol_aprox, q_ref_aprox, d1, a2);
+
+    sol_ent      = ik_geometrica_UR5e(p_ent, R_ent, d1, a2, a3, d4, d5, d6, d_tool);
+    q_ent(e,:)   = seleccionar_mejor_ik(sol_ent, q_ref_ent, d1, a2);
+
+    % Verificación matemática contra Cinemática Directa
+    T_verif = fk_UR5e(q_ent(e,:), d1, a2, a3, d4, d5, d6, d_tool);
+
+    fprintf('ORIENTACIÓN 2.%d (%s - %s)\n', e, nombres_est{e}, targets_entrega{e});
+    fprintf('p_ent = [%.3f, %.3f, %.3f] m\n', p_ent);
+    fprintf('q_ent (deg) = [%.2f, %.2f, %.2f, %.2f, %.2f, %.2f]\n', rad2deg(q_ent(e,:)));
+    fprintf('Error pos: %.2e m | Error rot: %.2e\n\n', ...
+        norm(T_verif(1:3,4) - p_ent), norm(T_verif(1:3,1:3) - R_ent, 'fro'));
+end
+
+%% 3. Validar poses estáticas calculadas por CI Geométrica en RoboDK
+robot.setJoints(rad2deg(q1));           % Pose 1: Banda
+pause(1.5);
+
+robot.setJoints(rad2deg(q_aprox(1,:))); % Pose 2.1a: Aproximación Estante 1
+pause(1.5);
+robot.setJoints(rad2deg(q_ent(1,:)));   % Pose 2.1b: Entrega Estante 1
+pause(1.5);
+
+robot.setJoints(rad2deg(q_aprox(2,:))); % Pose 2.2a: Aproximación Estante 3
+pause(1.5);
+robot.setJoints(rad2deg(q_ent(2,:)));   % Pose 2.2b: Entrega Estante 3
+pause(1.5);
+
+robot.setJoints(rad2deg(q_home));
+
 %% FUNCIONES AUXILIARES (CI, Selector y CD)
-
 function q_best = seleccionar_mejor_ik(Q_sol, q_ref, d1, a2)
     mejor_costo = inf;
     q_best = Q_sol(1, :);
@@ -396,16 +419,16 @@ end
 
 ---
 
-## 4. Programa Maestro F21: Celda Industrial de Clasificación
+## 4. Programa Principal: Estación de Clasificación
 
-**Archivo:** `src/04_celda_clasificacion_libros_F21.m` — [Descargar archivo .m](src/04_celda_clasificacion_libros_F21.m){: .btn .btn-outline .btn-sm }
+**Archivo:** `assets/finalrob.m` — [Descargar archivo .m](assets/finalrob.m){: .btn .btn-outline .btn-sm }
 
 Script integral de la celda industrial: generación aleatoria de lotes de libros en banda, agarre horizontal calibrado por el costado del lomo ($200 \times 35\text{ mm}$), selección de rama IK anti-colisión (`seleccionar_mejor_ik`), planificación suave con **Polinomio Quíntico** articular y cartesiano, planificador con verificación de colisiones en RoboDK (`planificar_rosa`) y graficación de $q(t)$ y $\dot{q}}(t)$.
 
 ```matlab
-%% F21 - Proyecto Final de Robótica: Celda Industrial de Clasificación de Libros
-% Robot: UR5e + OnRobot VGC10 Vacuum Gripper
-% Tarea: Toma por el costado (lomo 200x35 mm) en banda -> Colocación VERTICAL en estante
+%% Proyecto de Robótica: Clasificación de Libros
+% Robot UR5e + OnRobot VGC10 Vacuum Gripper
+
 clear; clc; close all;
 
 %% 1. Conexión a RoboDK y configuración de elementos de la celda
@@ -418,7 +441,7 @@ book_base = RDK.Item('Libro_base');
 base_ur5e = RDK.Item('UR5e Base');
 T_base    = base_ur5e.PoseAbs();
 
-% Parámetros DH calibrados del UR5e + OnRobot VGC10 [m]
+% Parámetros DH del UR5e + OnRobot VGC10 [m]
 d1 = 0.1625; a2 = -0.425; a3 = -0.3922;
 d4 = 0.1333; d5 = 0.0997; d6 = 0.0996; d_tool = 0.117401;
 
@@ -440,11 +463,9 @@ for k = 1:length(items)
     end
 end
 
-%% 2. Catálogo industrial de clasificación por género (Estante 1 y Estante 3)
-catalogo = {
-    [0.92, 0.20, 0.55, 1], 'Romance', 'Frame_Estante',  1;
-    [0.15, 0.45, 0.90, 1], 'Terror',  'Frame_Estante3', 3
-};
+%% 2. Clasificación por género
+catalogo = {[0.92, 0.20, 0.55, 1], 'Romance', 'Frame_Estante',  1;
+            [0.15, 0.45, 0.90, 1], 'Terror',  'Frame_Estante3', 3};
 
 conteo_estante = [0, 0];
 
@@ -455,12 +476,12 @@ ajuste_z_estante    = [0.000, 0.000];
 ajuste_profundidad  = [0.090, 0.055];
 dist_aprox_estante  = [0.22, 0.22];
 
-% F21: calibracion LOCAL del contacto con el lomo [m].
+% Calibración del gripper respecto al lomo del libro [m]
 ajuste_contacto = 0.060; 
 ajuste_altura   = 0.012;  
 
 
-%% 3. Generación de fila de libros aleatorios en la banda transportadora
+%% 3. Generación de libros aleatorios en la banda transportadora
 num_libros      = 6;
 separacion      = 260;
 y_zona_trabajo  = 250;
@@ -510,7 +531,7 @@ for s = 1:pasos_banda
     pause(0.025);
 end
 
-%% 4. Ciclo Industrial: Toma por el Lomo en Banda -> Entrega Vertical en Estante
+%% Ciclo: Toma un libro por el lomo en la Banda y lo entrega vertical en un estante
 q_actual = q_home;
 log_q_primer_libro = [];
 log_t_primer_libro = [];
@@ -529,7 +550,7 @@ for i = 1:num_libros
     fprintf('[Ciclo %d/%d] Clasificando %-15s -> %s (Lugar #%d)\n', ...
         i, num_libros, genero, nom_est, slot);
 
-    % --- A) Pose de recogida en el COSTADO DEL LOMO (200x35 mm) ---
+    % 1. Pose de recogida por el costado del lomo
     T_lib_base   = T_base \ lib_actual.PoseAbs();
     p_centro_lib = T_lib_base(1:3, 4) / 1000;
     R_lib        = T_lib_base(1:3, 1:3);
@@ -540,13 +561,12 @@ for i = 1:num_libros
         eje_ancho_lib = -eje_ancho_lib;
     end
 
-    % F21: conservar el punto alto de F20 para no alterar el traslado.
+    % Conservar el punto alto para no alterar el traslado
     p_agarre_f20 = p_centro_lib - 0.070 * eje_ancho_lib;
     p_aprox_f20  = p_agarre_f20 - 0.120 * eje_ancho_lib;
     p_subida     = p_aprox_f20 + [0; 0; 0.24];
 
-    % Elevar el corredor lateral y acercar exclusivamente el punto final.
-    % El ultimo tramo permanece horizontal, paralelo a la normal del lomo.
+    % Eleva el corredor lateral y acercar exclusivamente el punto final.
     p_aprox_lat = p_aprox_f20 + [0; 0; ajuste_altura];
     p_agarre    = p_agarre_f20 + ajuste_contacto * eje_ancho_lib ...
                                + [0; 0; ajuste_altura];
@@ -559,14 +579,14 @@ for i = 1:num_libros
     end
     R_banda = [x_banda, y_banda, z_banda];
 
-    % --- B) Pose de entrega VERTICAL en el estante ---
+    % 2. Pose de entrega vertical en el estante
     target_entrega = RDK.Item(sprintf('Entrega_Estante%d', id_estante));
     T_entrega_rel  = T_base \ target_entrega.PoseAbs();
     p_entr_0       = T_entrega_rel(1:3, 4) / 1000;
 
     switch id_estante
         case 1
-            % Estante 1 (Romance / Rosa, lado -Y): postura sin cruce ni autocolisión
+            % Estante 1 (Romance / Rosa, lado -Y)
             dir_fondo       = [0; -1; 0];
             q_centro_seguro = deg2rad([-25, -80, -95, -95, 90, 0]);
             q_seed_est      = deg2rad([-45, -75, -95, -100, 90, 0]);
@@ -590,13 +610,13 @@ for i = 1:num_libros
     p_entrega = p_entr_0 + offset_ancho * dir_interior_ancho + offset_prof * z_tool + [0; 0; dz];
     p_aprox_e = p_entrega - dist_aprox_estante(idx_gen) * z_tool;
 
-    % --- C) Calcular configuraciones articulares mediante CI Geométrica ---
+    % 3. Calcular configuraciones articulares mediante CI Geométrica
     q_seed_banda  = deg2rad([10, -75, -95, -100, 90, 0]);
     q_sobre_banda = seleccionar_mejor_ik(ik_geometrica_UR5e(p_subida,    R_banda, d1, a2, a3, d4, d5, d6, d_tool), q_seed_banda,  1, d1, a2, a3, d4, d5, d6, d_tool);
     q_frente_lib  = seleccionar_mejor_ik(ik_geometrica_UR5e(p_aprox_lat, R_banda, d1, a2, a3, d4, d5, d6, d_tool), q_sobre_banda, 1, d1, a2, a3, d4, d5, d6, d_tool);
     q_frente_est  = seleccionar_mejor_ik(ik_geometrica_UR5e(p_aprox_e,   R_est,   d1, a2, a3, d4, d5, d6, d_tool), q_seed_est,    0, d1, a2, a3, d4, d5, d6, d_tool);
 
-    % --- D) Ejecución suave y continua con Polinomio Quíntico ---
+    % 4. Ejecución suave y continua con Polinomio Quíntico 
     % Tramo 1: Ir elevado sobre la banda y bajar al corredor lateral libre
     [q_actual, q_tr1a, t_tr1a] = ejecutar_quintico_articular(robot, q_actual, q_sobre_banda, 1.1, 25);
     [q_actual, q_tr1b, t_tr1b] = ejecutar_quintico_cartesiano(robot, p_subida, R_banda, p_aprox_lat, R_banda, ...
@@ -620,7 +640,7 @@ for i = 1:num_libros
     t_tr3 = [t_tr3a; t_tr3a(end) + t_tr3b];
 
     if id_estante == 1
-        % Solo Romance: planificar el traslado Y la insercion antes de mover.
+        % Solo Romance -- planificar el traslado Y la insercion antes de mover
         [ruta, insercion, corredor_previo] = planificar_rosa(RDK, robot, q_actual, ...
             p_aprox_e, p_entrega, R_est, q_centro_seguro, q_home, ...
             qa_guardada, qe_guardada, corredor_previo, d1, a2, a3, d4, d5, d6, d_tool);
@@ -628,10 +648,10 @@ for i = 1:num_libros
         [q_actual, q_tr5, t_tr5] = reproducir_rosa(robot, insercion, 1.3);
         gripper.DetachAll(est_item);
         pause(0.15);
-        % Retroceder por las mismas configuraciones, ahora sin el libro.
+        % Retroceder por las mismas configuraciones, ahora sin el libro
         retiro = flipud(insercion);
         regreso = flipud(ruta);
-        % El regreso articular recorre las mismas rectas que el traslado.
+        % El regreso articular recorre las mismas rectas que el traslado
         if isempty(corredor_previo)
             puntos_regreso = regreso([1 end],:);
         else
@@ -649,7 +669,7 @@ for i = 1:num_libros
         q_tr4 = [q_tr4a; q_tr4b];
         t_tr4 = [t_tr4a; t_tr4a(end) + t_tr4b];
 
-        % Tramo 5: Inserción rectilínea horizontal dejando el libro VERTICAL dentro de la repisa
+        % Tramo 5: Inserción rectilínea horizontal dejando el libro vertical dentro de la repisa
         [q_actual, q_tr5, t_tr5] = ejecutar_quintico_cartesiano(robot, p_aprox_e, R_est, p_entrega, R_est, ...
             q_actual, 0, 1.3, 30, 0.0, d1, a2, a3, d4, d5, d6, d_tool);
 
@@ -690,7 +710,7 @@ end
 [q_actual, ~, ~] = ejecutar_quintico_articular(robot, q_actual, q_home, 1.3, 30);
 fprintf('\nClasificación industrial completada con éxito.\n');
 
-%% 5. Gráficas de Trayectoria Articular y Velocidades (Polinomio Quíntico)
+%% 5. Gráficas de trayectoria articular y velocidades (Polinomio Quíntico)
 q_continuo = unwrap(log_q_primer_libro);
 figure('Name', 'Planificación con Polinomio Quíntico - Ciclo Completo', 'Color', 'w');
 subplot(2,1,1);
@@ -705,9 +725,7 @@ plot(log_t_primer_libro(1:end-1), dq_num, 'LineWidth', 1.5);
 grid on; title('Velocidad Articular dq/dt (Arranque y Frenado Suave en Cero)');
 xlabel('Tiempo (s)'); ylabel('Velocidad (°/s)');
 
-%% ========================================================================
-%  FUNCIONES DE PLANIFICACIÓN DE TRAYECTORIAS Y CINEMÁTICA INVERSA
-%  ========================================================================
+%%  FUNCIONES DE PLANIFICACIÓN DE TRAYECTORIAS Y CINEMÁTICA INVERSA
 function [q_fin, q_traj, t_vec] = ejecutar_quintico_articular(robot, q_ini, q_fin, T, N)
     t_vec  = linspace(0, T, N)';
     q_traj = zeros(N, 6);
@@ -888,20 +906,20 @@ function ang = norm_ang(ang)
     ang = atan2(sin(ang), cos(ang));
 end
 
-%% Planificador exclusivo para Estante 1. No modifica la CI original.
+%% Planificador exclusivo para Estante 1
 function [ruta, insercion, corredor] = planificar_rosa(RDK, robot, inicio, pa, pb, R, centro, home, qa, qe, previo, d1,a2,a3,d4,d5,d6,dt)
     RDK.setCollisionActive(1);
     RDK.Render(false);
     guard = onCleanup(@() restaurar_rosa19(RDK,robot,inicio));
-    % Probar todas las ramas de CI, no solo la seleccionada por la semilla.
+    % Probar todas las ramas de CI, no solo la seleccionada por la semilla
     Q = ik_geometrica_UR5e(pa,R,d1,a2,a3,d4,d5,d6,dt);
     Q = inicio + norm_ang(Q-inicio);
-    % Priorizar la rama guardada sin imponer el mismo TCP a todos los slots.
+    % Priorizar la rama guardada sin imponer el mismo TCP a todos los slots
     E = ik_geometrica_UR5e(pb,R,d1,a2,a3,d4,d5,d6,dt);
-    % La correspondencia de ramas se conserva en el orden de la CI geometrica.
+    % La correspondencia de ramas se conserva en el orden de la CI geometrica
     costo = vecnorm(norm_ang(Q-qa),2,2) + vecnorm(norm_ang(E-qe),2,2);
     [~,orden] = sort(costo);
-    % Corredores con codo extendido; se prueban, no se ejecutan a ciegas.
+    % Corredores con codo extendido; se prueban, no se ejecutan a ciegas
     C = [centro; home];
     for base = [-90 -60 -30 0 30 60 90]
         for hombro = [-70 -90 -110]
@@ -913,7 +931,7 @@ function [ruta, insercion, corredor] = planificar_rosa(RDK, robot, inicio, pa, p
     C = inicio + norm_ang(C-inicio);
     for j = orden(:)'
         frente = Q(j,:);
-        % Mantener una rama continua durante TODA la insercion.
+        % Mantener una rama continua durante toda la insercion.
         ins = zeros(41,6); ins(1,:) = frente;
         valido = true;
         for k=2:41
@@ -951,7 +969,7 @@ function [ruta, insercion, corredor] = planificar_rosa(RDK, robot, inicio, pa, p
             end
         end
     end
-    error('F20: no se encontro traslado e insercion rosa sin colisiones detectadas. No se ejecuta la entrega.');
+    error('no se encontro traslado e insercion rosa sin colisiones detectadas. No se ejecuta la entrega.');
 end
 
 function Q = quintico_rosa19(a,b,N)
@@ -960,8 +978,8 @@ function Q = quintico_rosa19(a,b,N)
 end
 
 function ok = libre_rosa19(RDK,robot,Q)
-    % Comprobar posiciones y segmentos de la misma trayectoria a reproducir.
-    % El mapa de colisiones debe incluir los eslabones y los obstaculos.
+    % Comprobar posiciones y segmentos de la misma trayectoria a reproducir
+    % El mapa de colisiones debe incluir los eslabones y los obstaculos
     robot.setJoints(rad2deg(Q(1,:)));
     ok=RDK.Collisions()==0;
     if ~ok, return; end
@@ -979,7 +997,7 @@ function comprobar_retiro_rosa(RDK,robot,inicio,Q)
     RDK.Render(false);
     guard=onCleanup(@() restaurar_rosa19(RDK,robot,inicio));
     if ~libre_rosa19(RDK,robot,Q)
-        error('F20: retiro rosa bloqueado tras soltar el libro. Revisar contacto con repisa/libro.');
+        error('retiro rosa bloqueado tras soltar el libro. Revisar contacto con repisa/libro.');
     end
 end
 
