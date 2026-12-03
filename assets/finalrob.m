@@ -48,7 +48,7 @@ ajuste_profundidad  = [0.090, 0.055];
 dist_aprox_estante  = [0.22, 0.22];
 
 % Calibración del gripper respecto al lomo del libro [m]
-ajuste_contacto = 0.060; 
+ajuste_contacto = 0.06; 
 ajuste_altura   = 0.012;  
 
 
