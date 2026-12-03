@@ -52,3 +52,5 @@ El sistema resuelve un ciclo industrial completo de alimentación aleatoria, suj
 * **[Modelado Cinemático](cinematica.html):** Parámetros Denavit-Hartenberg calibrados, Cinemática Directa, Jacobiano Geométrico $6\times 6$ y Cinemática Inversa Geométrica.
 * **[Control y Trayectorias](control-trayectorias.html):** Control cinemático en lazo cerrado con pseudoinversa del Jacobiano, polinomios quínticos y detección activa de colisiones.
 * **[Código Fuente](codigo-fuente.html):** Scripts completos en MATLAB listos para copiar o descargar.
+
+Hecho por: Valerie Gissel Santos Mondragón.
