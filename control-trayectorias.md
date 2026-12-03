@@ -136,7 +136,12 @@ Cada ejemplar clasificado ejecuta una secuencia determinista de 6 etapas suaviza
 En el siguiente video se observa la estación industrial operando de forma continua: el UR5e + OnRobot VGC10 ejecuta los 6 tramos suavizados con el perfil quíntico $s(\tau) = 10\tau^3 - 15\tau^4 + 6\tau^5$, librando los bordes de la banda mediante arcos parabólicos y clasificando cada ejemplar en su estante correspondiente sin colisiones:
 
 <video controls width="100%" preload="metadata">
-  <source src="assets/videos/fin.mp4" type="video/mp4">
+  <source src="assets/videos/fin4.mp4" type="video/mp4">
+  Tu navegador no soporta la reproducción de video HTML5.
+</video>
+
+<video controls width="100%" preload="metadata">
+  <source src="assets/videos/fin3.mp4" type="video/mp4">
   Tu navegador no soporta la reproducción de video HTML5.
 </video>
 
