@@ -5,13 +5,13 @@ title: Modelado Cinemático
 
 # Modelado Cinemático del UR5e + OnRobot VGC10
 
-El desarrollo cinemático de la celda se divide en dos etapas conectadas directamente: primero se construye el modelo simbólico de **Cinemática Directa y Jacobiano** ([`src/proyectoCD.m`](src/proyectoCD.m)), cuyas ecuaciones analíticas alimentan al controlador diferencial; posteriormente, se resuelve la **Cinemática Inversa Geométrica** ([`src/cin_inv.m`](src/cin_inv.m)) para despejar las 8 configuraciones articulares posibles del manipulador.
+El desarrollo cinemático de la celda se divide en dos etapas conectadas directamente: primero se construye el modelo simbólico de **Cinemática Directa y Jacobiano** ([`assets/proyectoCD.m`](assets/proyectoCD.m)), cuyas ecuaciones analíticas alimentan al controlador diferencial; posteriormente, se resuelve la **Cinemática Inversa Geométrica** ([`assets/cin_inv.m`](assets/cin_inv.m)) para despejar las 8 configuraciones articulares posibles del manipulador.
 
 ---
 
 ## 1. Cinemática Directa y Obtención Simbólica del Jacobiano
 
-> **Código fuente asociado:** [Descargar `proyectoCD.m`](src/proyectoCD.m){: .btn }
+> **Código fuente asociado:** [Descargar `proyectoCD.m`](assets/proyectoCD.m){: .btn }
 
 ### Parámetros Denavit-Hartenberg (DH) Calibrados
 
@@ -39,11 +39,11 @@ $$T_{6E} = \begin{bmatrix} 1 & 0 & 0 & 0 \\ 0 & 1 & 0 & 0 \\ 0 & 0 & 1 & 0.11740
 
 ### Extracción Analítica del Jacobiano Lineal ($J\_v$)
 
-En el script [`proyectoCD.m`](src/proyectoCD.m) se declaran las articulaciones como variables simbólicas reales (`syms theta1 ... theta6 real`), se simplifica algebraicamente el vector de posición del TCP $\mathbf{p}\_{\text{tcp}} = [x(\mathbf{q}), y(\mathbf{q}), z(\mathbf{q})]^T$ y se calculan sus derivadas parciales mediante `diff(...)` para construir el Jacobiano lineal $J\_v(\mathbf{q}) \in \mathbb{R}^{3 \times 6}$:
+En el script [`proyectoCD.m`](assets/proyectoCD.m) se declaran las articulaciones como variables simbólicas reales (`syms theta1 ... theta6 real`), se simplifica algebraicamente el vector de posición del TCP $\mathbf{p}\_{\text{tcp}} = [x(\mathbf{q}), y(\mathbf{q}), z(\mathbf{q})]^T$ y se calculan sus derivadas parciales mediante `diff(...)` para construir el Jacobiano lineal $J\_v(\mathbf{q}) \in \mathbb{R}^{3 \times 6}$:
 
 $$J_v(\mathbf{q}) = \begin{bmatrix} \frac{\partial x}{\partial \theta_1} & \frac{\partial x}{\partial \theta_2} & \cdots & \frac{\partial x}{\partial \theta_6} \\ \frac{\partial y}{\partial \theta_1} & \frac{\partial y}{\partial \theta_2} & \cdots & \frac{\partial y}{\partial \theta_6} \\ \frac{\partial z}{\partial \theta_1} & \frac{\partial z}{\partial \theta_2} & \cdots & \frac{\partial z}{\partial \theta_6} \end{bmatrix}$$
 
-> **Conexión con el Control Cinemático:** Las expresiones simbólicas exactas de $x, y, z$ y de las 18 componentes $j\_{11} \dots j\_{36}$ generadas en este módulo se exportan directamente al controlador diferencial [`CCin.m`](src/CCin.m).
+> **Conexión con el Control Cinemático:** Las expresiones simbólicas exactas de $x, y, z$ y de las 18 componentes $j\_{11} \dots j\_{36}$ generadas en este módulo se exportan directamente al controlador diferencial [`CCin.m`](assets/CCin.m).
 
 ### Validación Cruzada MATLAB vs. RoboDK
 
@@ -60,7 +60,7 @@ Al evaluar la configuración de referencia $\mathbf{q} = [0, 0, 0, 0, 0, 0]^T\te
 
 ## 2. Cinemática Inversa Geométrica (8 Soluciones Analíticas)
 
-> **Código fuente asociado:** [Descargar `cin_inv.m`](src/cin_inv.m){: .btn }
+> **Código fuente asociado:** [Descargar `cin_inv.m`](assets/cin_inv.m){: .btn }
 
 Para operar en tiempo real dentro de la celda industrial sin depender de métodos iterativos lentos, se programó la función analítica `ik_geometrica_UR5e`, que desacopla la posición y orientación de la muñeca esférica del UR5e.
 
@@ -96,7 +96,7 @@ La combinación de las ramas $(\pm\theta\_1) \times (\pm\theta\_5) \times (\pm\t
 
 ### Integración con Matrices de RoboDK y las 2 Orientaciones ($R\_1$ y $R\_2$)
 
-En el módulo [`src/cin_inv.m`](src/cin_inv.m), el algoritmo se conecta a la estación abierta en RoboDK (`RDK = Robolink`) y lee en tiempo real las matrices homogéneas absolutas (`PoseAbs()`) de la base del robot (`UR5e Base`), de un libro activo en la banda (`Lib_Gen_*` o `Put Conveyor`) y del estante destino (`Frame_Estante`), expresándolas respecto al robot en metros mediante $T\_{\text{rel}} = T\_{\text{base}}^{-1} \cdot T\_{\text{obj}}$:
+En el módulo [`assets/cin_inv.m`](assets/cin_inv.m), el algoritmo se conecta a la estación abierta en RoboDK (`RDK = Robolink`) y lee en tiempo real las matrices homogéneas absolutas (`PoseAbs()`) de la base del robot (`UR5e Base`), de un libro activo en la banda (`Lib_Gen_*` o `Put Conveyor`) y del estante destino (`Frame_Estante`), expresándolas respecto al robot en metros mediante $T\_{\text{rel}} = T\_{\text{base}}^{-1} \cdot T\_{\text{obj}}$:
 
 - **Orientación 1 — Recogida sobre banda ($R\_1$):**  
   Toma la posición de la cara superior del ejemplar ($p\_1 = p\_{\text{lib}} + [0, 0, 0.0175]^T\text{ m}$) y rota la matriz del libro $180^\circ$ alrededor de su eje $X$ para que el eje $Z$ de la ventosa apunte verticalmente hacia abajo ($-Z$) siguiendo la orientación del libro en la banda:
@@ -108,7 +108,7 @@ En el módulo [`src/cin_inv.m`](src/cin_inv.m), el algoritmo se conecta a la est
 
   $$R_2 = \begin{bmatrix} \hat{x}_{\text{tool}} & \hat{y}_{\text{tool}} & \hat{z}_{\text{tool}} \end{bmatrix}$$
 
-> **Evolución en la celda completa (`F21`):** En el programa maestro [`src/finalrob.m`](src/finalrob.m), esta misma función `ik_geometrica_UR5e` se reutiliza orientando $R\_{\text{banda}}$ horizontalmente hacia el lomo lateral del libro ($200 \times 35\text{ mm}$) para evitar colisionar con la repisa superior al insertarlo de pie.
+> **Evolución en la celda completa (`F21`):** En el programa maestro [`assets/finalrob.m`](assets/finalrob.m), esta misma función `ik_geometrica_UR5e` se reutiliza orientando $R\_{\text{banda}}$ horizontalmente hacia el lomo lateral del libro ($200 \times 35\text{ mm}$) para evitar colisionar con la repisa superior al insertarlo de pie.
 
 ### Validación Matemática contra Cinemática Directa (`fk_UR5e`)
 
