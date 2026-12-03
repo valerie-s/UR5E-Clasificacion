@@ -51,9 +51,9 @@ donde:
 
 La ecuación diferencial no lineal $\dot{q} = f(t, q)$ se integra en MATLAB mediante **Runge-Kutta de orden 4–5** (`[t, q] = ode45(@cc_UR5e, ts, qi)`) sobre el horizonte $t \in [0, 10]\text{ s}$ con paso $h = 0.1\text{ s}$, partiendo de la condición inicial $q\_i = [0^\circ, -90^\circ, -90^\circ, 0^\circ, 90^\circ, 0^\circ]$. Al transmitir la trayectoria a RoboDK (`robot.setJoints(rad2deg(q(i,:)))`), el TCP converge asintóticamente desde `[-133.30, -491.70, 487.50] mm` hasta `[449.97, -250.01, 350.01] mm` respecto a `UR5e Base` (error estacionario $< 0.03\text{ mm}$):
 
-![Ejecución del Control Cinemático en MATLAB y RoboDK](assets/images/controlcin.jpg)
+![Ejecución del Control Cinemático en MATLAB y RoboDK](assets/images/controlcin.png)
 
-<video width="100%" controls muted playsinline poster="assets/images/controlcin.png">
+<video width="100%" controls muted playsinline poster="assets/images/cc.mp4">
   <source src="assets/videos/cc.mp4" type="video/mp4">
   Tu navegador no soporta la reproducción de video HTML5.
 </video>
