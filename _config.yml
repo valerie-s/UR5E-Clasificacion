@@ -1,0 +1,21 @@
+title: Celda Industrial UR5e - Clasificación de Libros
+description: Documentación técnica del proyecto de Robótica con UR5e, OnRobot VGC10, MATLAB y RoboDK
+remote_theme: just-the-docs/just-the-docs
+
+plugins:
+  - jekyll-remote-theme
+  - jekyll-seo-tag
+
+color_scheme: light
+search_enabled: true
+search.heading_level: 3
+heading_anchors: true
+
+back_to_top: true
+back_to_top_text: "Volver arriba"
+
+footer_content: "Proyecto Final de Robótica — Celda Industrial UR5e + OnRobot VGC10 (MATLAB & RoboDK)"
+
+aux_links:
+  "Código Fuente MATLAB":
+    - "codigo-fuente.html"
