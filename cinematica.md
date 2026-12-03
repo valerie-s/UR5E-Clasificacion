@@ -11,7 +11,7 @@ El desarrollo cinemático de la celda se divide en dos etapas conectadas directa
 
 ## 1. Cinemática Directa y Obtención Simbólica del Jacobiano
 
-> **Código fuente asociado:** [Descargar `01_cinematica_directa_dh.m`](src/proyectoCD.m){: .btn }
+> **Código fuente asociado:** [Descargar `proyectoCD.m`](src/proyectoCD.m){: .btn }
 
 ### Parámetros Denavit-Hartenberg (DH) Calibrados
 
@@ -43,7 +43,7 @@ En el script [`proyectoCD.m`](src/proyectoCD.m) se declaran las articulaciones c
 
 $$J_v(\mathbf{q}) = \begin{bmatrix} \frac{\partial x}{\partial \theta_1} & \frac{\partial x}{\partial \theta_2} & \cdots & \frac{\partial x}{\partial \theta_6} \\ \frac{\partial y}{\partial \theta_1} & \frac{\partial y}{\partial \theta_2} & \cdots & \frac{\partial y}{\partial \theta_6} \\ \frac{\partial z}{\partial \theta_1} & \frac{\partial z}{\partial \theta_2} & \cdots & \frac{\partial z}{\partial \theta_6} \end{bmatrix}$$
 
-> **Conexión con el Control Cinemático:** Las expresiones simbólicas exactas de $x, y, z$ y de las 18 componentes $j\_{11} \dots j\_{36}$ generadas en este módulo se exportan directamente al controlador diferencial [`02_control_cinematico_ur5e.m`](src/CCin.m).
+> **Conexión con el Control Cinemático:** Las expresiones simbólicas exactas de $x, y, z$ y de las 18 componentes $j\_{11} \dots j\_{36}$ generadas en este módulo se exportan directamente al controlador diferencial [`CCin.m`](src/CCin.m).
 
 ### Validación Cruzada MATLAB vs. RoboDK
 
