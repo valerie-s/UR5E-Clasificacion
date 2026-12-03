@@ -121,7 +121,7 @@ for i = 1:num_libros
     fprintf('[Ciclo %d/%d] Clasificando %-15s -> %s (Lugar #%d)\n', ...
         i, num_libros, genero, nom_est, slot);
 
-    % Pose de recogida por el costado del lomo (200x35 mm)
+    % 1. Pose de recogida por el costado del lomo
     T_lib_base   = T_base \ lib_actual.PoseAbs();
     p_centro_lib = T_lib_base(1:3, 4) / 1000;
     R_lib        = T_lib_base(1:3, 1:3);
@@ -138,7 +138,6 @@ for i = 1:num_libros
     p_subida     = p_aprox_f20 + [0; 0; 0.24];
 
     % Elevar el corredor lateral y acercar exclusivamente el punto final.
-    % El ultimo tramo permanece horizontal, paralelo a la normal del lomo.
     p_aprox_lat = p_aprox_f20 + [0; 0; ajuste_altura];
     p_agarre    = p_agarre_f20 + ajuste_contacto * eje_ancho_lib ...
                                + [0; 0; ajuste_altura];
@@ -151,14 +150,14 @@ for i = 1:num_libros
     end
     R_banda = [x_banda, y_banda, z_banda];
 
-    % --- B) Pose de entrega VERTICAL en el estante ---
+    % 2. Pose de entrega vertical en el estante
     target_entrega = RDK.Item(sprintf('Entrega_Estante%d', id_estante));
     T_entrega_rel  = T_base \ target_entrega.PoseAbs();
     p_entr_0       = T_entrega_rel(1:3, 4) / 1000;
 
     switch id_estante
         case 1
-            % Estante 1 (Romance / Rosa, lado -Y): postura sin cruce ni autocolisión
+            % Estante 1 (Romance / Rosa, lado -Y)
             dir_fondo       = [0; -1; 0];
             q_centro_seguro = deg2rad([-25, -80, -95, -95, 90, 0]);
             q_seed_est      = deg2rad([-45, -75, -95, -100, 90, 0]);
@@ -182,13 +181,13 @@ for i = 1:num_libros
     p_entrega = p_entr_0 + offset_ancho * dir_interior_ancho + offset_prof * z_tool + [0; 0; dz];
     p_aprox_e = p_entrega - dist_aprox_estante(idx_gen) * z_tool;
 
-    % --- C) Calcular configuraciones articulares mediante CI Geométrica ---
+    % 3. Calcular configuraciones articulares mediante CI Geométrica
     q_seed_banda  = deg2rad([10, -75, -95, -100, 90, 0]);
     q_sobre_banda = seleccionar_mejor_ik(ik_geometrica_UR5e(p_subida,    R_banda, d1, a2, a3, d4, d5, d6, d_tool), q_seed_banda,  1, d1, a2, a3, d4, d5, d6, d_tool);
     q_frente_lib  = seleccionar_mejor_ik(ik_geometrica_UR5e(p_aprox_lat, R_banda, d1, a2, a3, d4, d5, d6, d_tool), q_sobre_banda, 1, d1, a2, a3, d4, d5, d6, d_tool);
     q_frente_est  = seleccionar_mejor_ik(ik_geometrica_UR5e(p_aprox_e,   R_est,   d1, a2, a3, d4, d5, d6, d_tool), q_seed_est,    0, d1, a2, a3, d4, d5, d6, d_tool);
 
-    % --- D) Ejecución suave y continua con Polinomio Quíntico ---
+    % 4. Ejecución suave y continua con Polinomio Quíntico 
     % Tramo 1: Ir elevado sobre la banda y bajar al corredor lateral libre
     [q_actual, q_tr1a, t_tr1a] = ejecutar_quintico_articular(robot, q_actual, q_sobre_banda, 1.1, 25);
     [q_actual, q_tr1b, t_tr1b] = ejecutar_quintico_cartesiano(robot, p_subida, R_banda, p_aprox_lat, R_banda, ...
@@ -212,7 +211,7 @@ for i = 1:num_libros
     t_tr3 = [t_tr3a; t_tr3a(end) + t_tr3b];
 
     if id_estante == 1
-        % Solo Romance: planificar el traslado Y la insercion antes de mover.
+        % Solo Romance -- planificar el traslado Y la insercion antes de mover
         [ruta, insercion, corredor_previo] = planificar_rosa(RDK, robot, q_actual, ...
             p_aprox_e, p_entrega, R_est, q_centro_seguro, q_home, ...
             qa_guardada, qe_guardada, corredor_previo, d1, a2, a3, d4, d5, d6, d_tool);
@@ -241,7 +240,7 @@ for i = 1:num_libros
         q_tr4 = [q_tr4a; q_tr4b];
         t_tr4 = [t_tr4a; t_tr4a(end) + t_tr4b];
 
-        % Tramo 5: Inserción rectilínea horizontal dejando el libro VERTICAL dentro de la repisa
+        % Tramo 5: Inserción rectilínea horizontal dejando el libro vertical dentro de la repisa
         [q_actual, q_tr5, t_tr5] = ejecutar_quintico_cartesiano(robot, p_aprox_e, R_est, p_entrega, R_est, ...
             q_actual, 0, 1.3, 30, 0.0, d1, a2, a3, d4, d5, d6, d_tool);
 
@@ -282,7 +281,7 @@ end
 [q_actual, ~, ~] = ejecutar_quintico_articular(robot, q_actual, q_home, 1.3, 30);
 fprintf('\nClasificación industrial completada con éxito.\n');
 
-%% 5. Gráficas de Trayectoria Articular y Velocidades (Polinomio Quíntico)
+%% 5. Gráficas de trayectoria articular y velocidades (Polinomio Quíntico)
 q_continuo = unwrap(log_q_primer_libro);
 figure('Name', 'Planificación con Polinomio Quíntico - Ciclo Completo', 'Color', 'w');
 subplot(2,1,1);
@@ -297,9 +296,7 @@ plot(log_t_primer_libro(1:end-1), dq_num, 'LineWidth', 1.5);
 grid on; title('Velocidad Articular dq/dt (Arranque y Frenado Suave en Cero)');
 xlabel('Tiempo (s)'); ylabel('Velocidad (°/s)');
 
-%% ========================================================================
-%  FUNCIONES DE PLANIFICACIÓN DE TRAYECTORIAS Y CINEMÁTICA INVERSA
-%  ========================================================================
+%%  FUNCIONES DE PLANIFICACIÓN DE TRAYECTORIAS Y CINEMÁTICA INVERSA
 function [q_fin, q_traj, t_vec] = ejecutar_quintico_articular(robot, q_ini, q_fin, T, N)
     t_vec  = linspace(0, T, N)';
     q_traj = zeros(N, 6);
@@ -480,20 +477,20 @@ function ang = norm_ang(ang)
     ang = atan2(sin(ang), cos(ang));
 end
 
-%% Planificador exclusivo para Estante 1. No modifica la CI original.
+%% Planificador exclusivo para Estante 1
 function [ruta, insercion, corredor] = planificar_rosa(RDK, robot, inicio, pa, pb, R, centro, home, qa, qe, previo, d1,a2,a3,d4,d5,d6,dt)
     RDK.setCollisionActive(1);
     RDK.Render(false);
     guard = onCleanup(@() restaurar_rosa19(RDK,robot,inicio));
-    % Probar todas las ramas de CI, no solo la seleccionada por la semilla.
+    % Probar todas las ramas de CI, no solo la seleccionada por la semilla
     Q = ik_geometrica_UR5e(pa,R,d1,a2,a3,d4,d5,d6,dt);
     Q = inicio + norm_ang(Q-inicio);
-    % Priorizar la rama guardada sin imponer el mismo TCP a todos los slots.
+    % Prioriza la rama guardada sin imponer el mismo TCP a todos los slots
     E = ik_geometrica_UR5e(pb,R,d1,a2,a3,d4,d5,d6,dt);
-    % La correspondencia de ramas se conserva en el orden de la CI geometrica.
+    % La correspondencia de ramas se conserva en el orden de la CI geometrica
     costo = vecnorm(norm_ang(Q-qa),2,2) + vecnorm(norm_ang(E-qe),2,2);
     [~,orden] = sort(costo);
-    % Corredores con codo extendido; se prueban, no se ejecutan a ciegas.
+    % Corredores con codo extendido; se prueban, no se ejecutan a ciegas
     C = [centro; home];
     for base = [-90 -60 -30 0 30 60 90]
         for hombro = [-70 -90 -110]
@@ -505,7 +502,7 @@ function [ruta, insercion, corredor] = planificar_rosa(RDK, robot, inicio, pa, p
     C = inicio + norm_ang(C-inicio);
     for j = orden(:)'
         frente = Q(j,:);
-        % Mantener una rama continua durante TODA la insercion.
+        % Mantener una rama continua durante toda la insercion.
         ins = zeros(41,6); ins(1,:) = frente;
         valido = true;
         for k=2:41
@@ -543,7 +540,7 @@ function [ruta, insercion, corredor] = planificar_rosa(RDK, robot, inicio, pa, p
             end
         end
     end
-    error('F20: no se encontro traslado e insercion rosa sin colisiones detectadas. No se ejecuta la entrega.');
+    error('no se encontro traslado e insercion rosa sin colisiones detectadas. No se ejecuta la entrega.');
 end
 
 function Q = quintico_rosa19(a,b,N)
@@ -552,8 +549,8 @@ function Q = quintico_rosa19(a,b,N)
 end
 
 function ok = libre_rosa19(RDK,robot,Q)
-    % Comprobar posiciones y segmentos de la misma trayectoria a reproducir.
-    % El mapa de colisiones debe incluir los eslabones y los obstaculos.
+    % Comprobar posiciones y segmentos de la misma trayectoria a reproduci
+    % El mapa de colisiones debe incluir los eslabones y los obstaculos
     robot.setJoints(rad2deg(Q(1,:)));
     ok=RDK.Collisions()==0;
     if ~ok, return; end
@@ -571,7 +568,7 @@ function comprobar_retiro_rosa(RDK,robot,inicio,Q)
     RDK.Render(false);
     guard=onCleanup(@() restaurar_rosa19(RDK,robot,inicio));
     if ~libre_rosa19(RDK,robot,Q)
-        error('F20: retiro rosa bloqueado tras soltar el libro. Revisar contacto con repisa/libro.');
+        error('retiro rosa bloqueado tras soltar el libro. Revisar contacto con repisa/libro.');
     end
 end
 
